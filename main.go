@@ -21,11 +21,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	mux.HandleFunc("GET /wallet", api.GetWallet)
+	mux.HandleFunc("GET /wallet/{id}", api.GetWallet)
 	mux.HandleFunc("POST /wallet", api.CreateWallet)
-	mux.HandleFunc("POST /wallet/deposit", api.DepositWallet)
+	mux.HandleFunc("POST /wallet/{id}/deposit", api.DepositWallet)
 	mux.HandleFunc("POST /wallet/transfer", api.TransferWallet)
-	mux.HandleFunc("DELETE /wallet", api.DeleteWallet)
+	mux.HandleFunc("DELETE /wallet/{id}", api.DeleteWallet)
 
 	srv := &http.Server{
 		Addr:              ":8080",

@@ -17,7 +17,7 @@ type Store struct {
 }
 
 func NewStore() *Store {
-	return &Store{wallets: make(map[int]*Wallet)}
+	return &Store{wallets: make(map[int]*Wallet), nextID: 1}
 }
 
 func (s *Store) Get(id int) (Wallet, error) {
@@ -37,9 +37,9 @@ func (s *Store) Create(balance int) (Wallet, error) {
 
 	s.mtx.Lock()
 	defer s.mtx.Unlock()
-	s.nextID++
 	newWallet := Wallet{Id: s.nextID, Balance: balance}
 	s.wallets[s.nextID] = &newWallet
+	s.nextID++
 	return newWallet, nil
 }
 
