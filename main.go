@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"mini-wallet/feature_postgres"
 	"mini-wallet/internal/httpapi"
 	"mini-wallet/internal/wallet"
 )
@@ -20,6 +21,7 @@ func main() {
 	mux := http.NewServeMux()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	featurepostgres.CheckConnect()
 
 	mux.HandleFunc("GET /wallet/{id}", api.GetWallet)
 	mux.HandleFunc("POST /wallet", api.CreateWallet)
