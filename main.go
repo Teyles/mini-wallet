@@ -10,12 +10,12 @@ import (
 
 func main() {
 	store := wallet.NewStore()
-	api := httpapi.NewApi(store)
+	api := httpapi.NewAPI(store)
 
 	http.HandleFunc("GET /wallet", api.GetWallet)
 	http.HandleFunc("POST /wallet", api.CreateWallet)
 	http.HandleFunc("POST /wallet/deposit", api.DepositWallet)
-	http.HandleFunc("POST /wallet/transfer", api.TransferRequestWallet)
+	http.HandleFunc("POST /wallet/transfer", api.TransferWallet)
 	http.HandleFunc("DELETE /wallet", api.DeleteWallet)
 
 	fmt.Println("Запускаю HTTP сервер!")

@@ -6,8 +6,8 @@ import (
 )
 
 type Wallet struct {
-	Id      int
-	Balance int
+	Id      int `json:"id"`
+	Balance int `json:"balance"`
 }
 
 type Store struct {

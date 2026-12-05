@@ -9,7 +9,7 @@ import (
 	"mini-wallet/internal/wallet"
 )
 
-type Api struct {
+type API struct {
 	store *wallet.Store
 }
 
@@ -28,11 +28,11 @@ type transferRequest struct {
 	Amount int `json:"amount"`
 }
 
-func NewApi(store *wallet.Store) *Api {
-	return &Api{store: store}
+func NewAPI(store *wallet.Store) *API {
+	return &API{store: store}
 }
 
-func (a *Api) GetWallet(w http.ResponseWriter, r *http.Request) {
+func (a *API) GetWallet(w http.ResponseWriter, r *http.Request) {
 	idWallet := r.URL.Query().Get("id")
 	id, err := strconv.Atoi(idWallet)
 	if err != nil {
@@ -48,9 +48,8 @@ func (a *Api) GetWallet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(foundWallet)
 }
 
-func (a *Api) CreateWallet(w http.ResponseWriter, r *http.Request) {
+func (a *API) CreateWallet(w http.ResponseWriter, r *http.Request) {
 	var newWallet createWalletRequest
-	defer r.Body.Close()
 	err := json.NewDecoder(r.Body).Decode(&newWallet)
 	if err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
@@ -67,7 +66,7 @@ func (a *Api) CreateWallet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(createdWallet)
 }
 
-func (a *Api) DepositWallet(w http.ResponseWriter, r *http.Request) {
+func (a *API) DepositWallet(w http.ResponseWriter, r *http.Request) {
 	var depositRequest depositWalletRequest
 	err := json.NewDecoder(r.Body).Decode(&depositRequest)
 	if err != nil {
@@ -92,7 +91,7 @@ func (a *Api) DepositWallet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(receipt)
 }
 
-func (a *Api) TransferRequestWallet(w http.ResponseWriter, r *http.Request) {
+func (a *API) TransferWallet(w http.ResponseWriter, r *http.Request) {
 	var transferReq transferRequest
 	err := json.NewDecoder(r.Body).Decode(&transferReq)
 	if err != nil {
@@ -107,11 +106,13 @@ func (a *Api) TransferRequestWallet(w http.ResponseWriter, r *http.Request) {
 			return
 		case errors.Is(err, wallet.ErrSameWallet):
 			http.Error(w, "cannot transfer to the same wallet", http.StatusBadRequest)
+			return
 		case errors.Is(err, wallet.ErrInvalidAmount):
 			http.Error(w, "amount must be positive", http.StatusBadRequest)
 			return
 		case errors.Is(err, wallet.ErrNotEnoughMoney):
-			http.Error(w, "not enough money", http.StatusBadRequest)
+			http.Error(w, "not enough money", http.StatusUnprocessableEntity)
+			return
 		default:
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
@@ -121,7 +122,7 @@ func (a *Api) TransferRequestWallet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(receipt)
 }
 
-func (a *Api) DeleteWallet(w http.ResponseWriter, r *http.Request) {
+func (a *API) DeleteWallet(w http.ResponseWriter, r *http.Request) {
 	idWallet := r.URL.Query().Get("id")
 	id, err := strconv.Atoi(idWallet)
 	if err != nil {
