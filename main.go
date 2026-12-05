@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"mini-wallet/internal/httpapi"
@@ -17,7 +18,7 @@ func main() {
 	store := wallet.NewStore()
 	api := httpapi.NewAPI(store)
 	mux := http.NewServeMux()
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	mux.HandleFunc("GET /wallet", api.GetWallet)

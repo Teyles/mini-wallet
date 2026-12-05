@@ -8,8 +8,10 @@ HTTP-сервис на Go для создания кошельков, попол
 - internal/wallet: бизнес-логика и потокобезопасное хранилище в памяти (sync.RWMutex).
 
 Запуск:
-go run main.go
+go run .
 Сервер запускается на порту 8080.
+Остановка:
+Ctrc+C
 
 Эндпоинты:
 
@@ -34,7 +36,5 @@ POST /wallet/transfer
 DELETE /wallet?id=1
 
 План доработок:
-- Юнит-тесты и проверка на гонки данных (go test -race ./...)
-- Корректное завершение сервера (Graceful shutdown) через context
 - Подключение PostgreSQL и миграций
 - Упаковка в Docker

@@ -10,7 +10,7 @@ import (
 )
 
 type API struct {
-	store *wallet.Store
+	store WalletStore
 }
 
 type createWalletRequest struct {
@@ -28,7 +28,15 @@ type transferRequest struct {
 	Amount int `json:"amount"`
 }
 
-func NewAPI(store *wallet.Store) *API {
+type WalletStore interface {
+	Get(id int) (wallet.Wallet, error)
+	Create(balance int) (wallet.Wallet, error)
+	Deposit(id, amount int) (wallet.DepositReceipt, error)
+	Transfer(fromId, toId, amount int) (wallet.TransferReceipt, error)
+	Delete(id int) error
+}
+
+func NewAPI(store WalletStore) *API {
 	return &API{store: store}
 }
 
