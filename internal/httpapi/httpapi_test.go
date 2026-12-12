@@ -15,9 +15,9 @@ func TestAPI_CreateWallet(t *testing.T) {
 		body       string
 		wantStatus int
 	}{
-		{name: "успешное создание", body: `{"balance": 500}`, wantStatus: http.StatusCreated},
-		{name: "битый JSON", body: `{"balance": "много"}`, wantStatus: http.StatusBadRequest},
-		{name: "отрицательный баланс", body: `{"balance": -100}`, wantStatus: http.StatusBadRequest},
+		{name: "успешное создание", body: `{"name": "Артём", "balance": 500}`, wantStatus: http.StatusCreated},
+		{name: "битый JSON", body: `{"name": "Артём", "balance": "много"}`, wantStatus: http.StatusBadRequest},
+		{name: "отрицательный баланс", body: `{"name": "Артём", "balance": -100}`, wantStatus: http.StatusBadRequest},
 	}
 
 	for _, tc := range tests {

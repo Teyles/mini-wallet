@@ -10,18 +10,27 @@ import (
 	"syscall"
 	"time"
 
-	"mini-wallet/feature_postgres"
 	"mini-wallet/internal/httpapi"
-	"mini-wallet/internal/wallet"
+	"mini-wallet/internal/storage/postgres"
 )
 
 func main() {
-	store := wallet.NewStore()
-	api := httpapi.NewAPI(store)
-	mux := http.NewServeMux()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	featurepostgres.CheckConnect()
+	mux := http.NewServeMux()
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		log.Fatal("no password set")
+	}
+	pool, err := postgres.NewPool(ctx, dsn)
+	if err != nil {
+		log.Fatalf("fail create connect to database: %v", err)
+	}
+	defer pool.Close()
+	store := postgres.NewStore(pool)
+	api := httpapi.NewAPI(store)
+
+	log.Println("succeed connection to database")
 
 	mux.HandleFunc("GET /wallet/{id}", api.GetWallet)
 	mux.HandleFunc("POST /wallet", api.CreateWallet)
@@ -50,8 +59,7 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	err := srv.Shutdown(shutdownCtx)
-	if err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
 	}
 	log.Println("сервер остановлен")
