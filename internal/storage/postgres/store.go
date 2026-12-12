@@ -77,8 +77,74 @@ func (s *Store) Deposit(ctx context.Context, id, amount int) (wallet.DepositRece
 	}, nil
 }
 
+func (s *Store) lockBalance(ctx context.Context, tx pgx.Tx, id int) (int, error) {
+	var c int
+	err := tx.QueryRow(ctx, `SELECT balance FROM wallets WHERE id = $1 FOR UPDATE`, id).Scan(&c)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, wallet.ErrNotFound
+	}
+	return c, err
+}
+
 func (s *Store) Transfer(ctx context.Context, fromId, toId, amount int) (wallet.TransferReceipt, error) {
-	return wallet.TransferReceipt{}, errors.New("not implemented")
+	if amount <= 0 {
+		return wallet.TransferReceipt{}, wallet.ErrInvalidAmount
+	}
+	if fromId == toId {
+		return wallet.TransferReceipt{}, wallet.ErrSameWallet
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return wallet.TransferReceipt{}, err
+	}
+	defer tx.Rollback(ctx)
+	first, second := fromId, toId
+	if first > second {
+		first, second = second, first
+	}
+	balFirst, err := s.lockBalance(ctx, tx, first)
+	if err != nil {
+		return wallet.TransferReceipt{}, err
+	}
+	balSecond, err := s.lockBalance(ctx, tx, second)
+	if err != nil {
+		return wallet.TransferReceipt{}, err
+	}
+	var fromBalance, toBalance int
+	if fromId < toId {
+		fromBalance, toBalance = balFirst, balSecond
+	} else {
+		toBalance, fromBalance = balFirst, balSecond
+	}
+	fromBalanceAfter := fromBalance - amount
+	toBalanceAfter := toBalance + amount
+	if fromBalance < amount {
+		return wallet.TransferReceipt{}, wallet.ErrNotEnoughMoney
+	}
+	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = $1 WHERE id = $2`, fromBalanceAfter, fromId)
+	if err != nil {
+		return wallet.TransferReceipt{}, err
+	}
+	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = $1 WHERE id = $2`, toBalanceAfter, toId)
+	if err != nil {
+		return wallet.TransferReceipt{}, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return wallet.TransferReceipt{}, nil
+	}
+	if err != nil {
+		return wallet.TransferReceipt{}, nil
+	}
+	return wallet.TransferReceipt{
+		CreatedAt:         time.Now().UTC(),
+		FromID:            fromId,
+		ToID:              toId,
+		Amount:            amount,
+		FromBalanceBefore: fromBalance,
+		FromBalanceAfter:  fromBalanceAfter,
+		ToBalanceBefore:   toBalance,
+		ToBalanceAfter:    toBalanceAfter,
+	}, nil
 }
 
 func (s *Store) Delete(ctx context.Context, id int) error {
