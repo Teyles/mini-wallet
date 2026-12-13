@@ -26,6 +26,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("fail create connect to database: %v", err)
 	}
+	err = postgres.Migrate(ctx, pool)
+	if err != nil {
+		log.Fatalf("fail migrate to database: %v", err)
+	}
 	defer pool.Close()
 	store := postgres.NewStore(pool)
 	api := httpapi.NewAPI(store)

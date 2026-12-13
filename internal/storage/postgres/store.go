@@ -116,24 +116,21 @@ func (s *Store) Transfer(ctx context.Context, fromId, toId, amount int) (wallet.
 	} else {
 		toBalance, fromBalance = balFirst, balSecond
 	}
-	fromBalanceAfter := fromBalance - amount
-	toBalanceAfter := toBalance + amount
 	if fromBalance < amount {
 		return wallet.TransferReceipt{}, wallet.ErrNotEnoughMoney
 	}
-	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = $1 WHERE id = $2`, fromBalanceAfter, fromId)
+	fromBalanceAfter := fromBalance - amount
+	toBalanceAfter := toBalance + amount
+	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = balance - $1 WHERE id = $2`, amount, fromId)
 	if err != nil {
 		return wallet.TransferReceipt{}, err
 	}
-	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = $1 WHERE id = $2`, toBalanceAfter, toId)
+	_, err = tx.Exec(ctx, `UPDATE wallets SET balance = balance + $1 WHERE id = $2`, amount, toId)
 	if err != nil {
 		return wallet.TransferReceipt{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return wallet.TransferReceipt{}, nil
-	}
-	if err != nil {
-		return wallet.TransferReceipt{}, nil
+		return wallet.TransferReceipt{}, err
 	}
 	return wallet.TransferReceipt{
 		CreatedAt:         time.Now().UTC(),
