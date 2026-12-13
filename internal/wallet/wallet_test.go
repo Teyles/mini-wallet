@@ -1,6 +1,7 @@
 package wallet
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -21,7 +22,7 @@ func TestStore_Create(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := NewStore()
-			got, err := store.Create(tc.balance)
+			got, err := store.Create(context.Background(), tc.name, tc.balance)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("ожидали ошибку %v, получили %v", tc.wantErr, err)
 			}
@@ -52,15 +53,15 @@ func TestStore_Transfer(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := NewStore()
-			_, err1 := store.Create(1000)
-			_, err2 := store.Create(500)
+			_, err1 := store.Create(context.Background(), "Артём", 1000)
+			_, err2 := store.Create(context.Background(), "Кирилл", 500)
 			if err1 != nil {
 				t.Fatalf("не удалось создать кошелёк: %v", err1)
 			}
 			if err2 != nil {
 				t.Fatalf("не удалось создать кошелёк: %v", err2)
 			}
-			receipt, err := store.Transfer(tc.fromID, tc.toID, tc.amount)
+			receipt, err := store.Transfer(context.Background(), tc.fromID, tc.toID, tc.amount)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("ожидали ошибку %v, получили %v", tc.wantErr, err)
 			}
@@ -75,8 +76,8 @@ func TestStore_Transfer(t *testing.T) {
 
 func TestStore_ConcurrentTransfer(t *testing.T) {
 	store := NewStore()
-	store.Create(1000)
-	store.Create(1000)
+	store.Create(context.Background(), "Артём", 1000)
+	store.Create(context.Background(), "Кирилл", 1000)
 	wg := sync.WaitGroup{}
 	for i := 1; i <= 100; i++ {
 		wg.Add(1)
@@ -84,17 +85,17 @@ func TestStore_ConcurrentTransfer(t *testing.T) {
 			defer wg.Done()
 			var err error
 			if i%2 == 0 {
-				_, err = store.Transfer(1, 2, 10)
+				_, err = store.Transfer(context.Background(), 1, 2, 10)
 			} else {
-				_, err = store.Transfer(2, 1, 10)
+				_, err = store.Transfer(context.Background(), 2, 1, 10)
 			}
 			if err != nil {
 				t.Errorf("ошибка перевода: %v", err)
 			}
 		}(i)
 		wg.Wait()
-		w1, _ := store.Get(1)
-		w2, _ := store.Get(2)
+		w1, _ := store.Get(context.Background(), 1)
+		w2, _ := store.Get(context.Background(), 2)
 		if w1.Balance+w2.Balance != 2000 {
 			t.Errorf("ожидали общую сумму 2000, получили %d (w1=%d, w2=%d)", w1.Balance+w2.Balance, w1.Balance, w2.Balance)
 		}
@@ -103,8 +104,8 @@ func TestStore_ConcurrentTransfer(t *testing.T) {
 
 func TestStore_ConcurrentOverdraft(t *testing.T) {
 	store := NewStore()
-	store.Create(1000)
-	store.Create(0)
+	store.Create(context.Background(), "Артём", 1000)
+	store.Create(context.Background(), "Кирилл", 0)
 	wg := sync.WaitGroup{}
 	var success atomic.Int64
 	var rejected atomic.Int64
@@ -112,7 +113,7 @@ func TestStore_ConcurrentOverdraft(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := store.Transfer(1, 2, 100)
+			_, err := store.Transfer(context.Background(), 1, 2, 100)
 			switch {
 			case err == nil:
 				success.Add(1)
@@ -124,8 +125,8 @@ func TestStore_ConcurrentOverdraft(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	w1, err1 := store.Get(1)
-	w2, err2 := store.Get(2)
+	w1, err1 := store.Get(context.Background(), 1)
+	w2, err2 := store.Get(context.Background(), 2)
 	if err1 != nil {
 		t.Fatalf("не удалось получить кошелек 1")
 	}

@@ -1,13 +1,15 @@
 package wallet
 
 import (
+	"context"
 	"sync"
 	"time"
 )
 
 type Wallet struct {
-	Id      int `json:"id"`
-	Balance int `json:"balance"`
+	Id      int    `json:"id"`
+	Name    string `json:"name"`
+	Balance int    `json:"balance"`
 }
 
 type Store struct {
@@ -20,7 +22,7 @@ func NewStore() *Store {
 	return &Store{wallets: make(map[int]*Wallet), nextID: 1}
 }
 
-func (s *Store) Get(id int) (Wallet, error) {
+func (s *Store) Get(ctx context.Context, id int) (Wallet, error) {
 	s.mtx.RLock()
 	defer s.mtx.RUnlock()
 	w, ok := s.wallets[id]
@@ -30,20 +32,22 @@ func (s *Store) Get(id int) (Wallet, error) {
 	return *w, nil
 }
 
-func (s *Store) Create(balance int) (Wallet, error) {
+func (s *Store) Create(ctx context.Context, name string, balance int) (Wallet, error) {
 	if balance < 0 {
 		return Wallet{}, ErrInvalidAmount
 	}
-
+	if name == "" {
+		return Wallet{}, ErrNeedNameWallet
+	}
 	s.mtx.Lock()
 	defer s.mtx.Unlock()
-	newWallet := Wallet{Id: s.nextID, Balance: balance}
+	newWallet := Wallet{Id: s.nextID, Name: name, Balance: balance}
 	s.wallets[s.nextID] = &newWallet
 	s.nextID++
 	return newWallet, nil
 }
 
-func (s *Store) Deposit(id, amount int) (DepositReceipt, error) {
+func (s *Store) Deposit(ctx context.Context, id, amount int) (DepositReceipt, error) {
 	if amount <= 0 {
 		return DepositReceipt{}, ErrInvalidAmount
 	}
@@ -64,7 +68,7 @@ func (s *Store) Deposit(id, amount int) (DepositReceipt, error) {
 	}, nil
 }
 
-func (s *Store) Transfer(fromId, toId, amount int) (TransferReceipt, error) {
+func (s *Store) Transfer(ctx context.Context, fromId, toId, amount int) (TransferReceipt, error) {
 	if amount <= 0 {
 		return TransferReceipt{}, ErrInvalidAmount
 	}
@@ -101,7 +105,7 @@ func (s *Store) Transfer(fromId, toId, amount int) (TransferReceipt, error) {
 	}, nil
 }
 
-func (s *Store) Delete(id int) error {
+func (s *Store) Delete(ctx context.Context, id int) error {
 	s.mtx.Lock()
 	defer s.mtx.Unlock()
 	_, ok := s.wallets[id]
