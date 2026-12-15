@@ -10,19 +10,21 @@ import (
 
 func TestStore_Create(t *testing.T) {
 	tests := []struct {
-		name    string
-		balance int
-		wantErr error
+		name       string
+		nameWallet string
+		balance    int
+		wantErr    error
 	}{
-		{name: "успешное создание", balance: 100, wantErr: nil},
-		{name: "отрицательный баланс", balance: -50, wantErr: ErrInvalidAmount},
-		{name: "нулевой баланс", balance: 0, wantErr: nil},
+		{name: "успешное создание", nameWallet: "Артём", balance: 100, wantErr: nil},
+		{name: "отрицательный баланс", nameWallet: "Артём", balance: -50, wantErr: ErrInvalidAmount},
+		{name: "нулевой баланс", nameWallet: "Артём", balance: 0, wantErr: nil},
+		{name: "непрвильное имя", nameWallet: "", balance: 100, wantErr: ErrNeedNameWallet},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			store := NewStore()
-			got, err := store.Create(context.Background(), tc.name, tc.balance)
+			got, err := store.Create(context.Background(), tc.nameWallet, tc.balance)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("ожидали ошибку %v, получили %v", tc.wantErr, err)
 			}
@@ -93,12 +95,18 @@ func TestStore_ConcurrentTransfer(t *testing.T) {
 				t.Errorf("ошибка перевода: %v", err)
 			}
 		}(i)
-		wg.Wait()
-		w1, _ := store.Get(context.Background(), 1)
-		w2, _ := store.Get(context.Background(), 2)
-		if w1.Balance+w2.Balance != 2000 {
-			t.Errorf("ожидали общую сумму 2000, получили %d (w1=%d, w2=%d)", w1.Balance+w2.Balance, w1.Balance, w2.Balance)
-		}
+	}
+	wg.Wait()
+	w1, err1 := store.Get(context.Background(), 1)
+	w2, err2 := store.Get(context.Background(), 2)
+	if err1 != nil {
+		t.Fatalf("не удалось получить кошелек 1")
+	}
+	if err2 != nil {
+		t.Fatalf("не удалось получить кошелек 2")
+	}
+	if w1.Balance+w2.Balance != 2000 {
+		t.Errorf("ожидали общую сумму 2000, получили %d (w1=%d, w2=%d)", w1.Balance+w2.Balance, w1.Balance, w2.Balance)
 	}
 }
 
