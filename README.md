@@ -23,7 +23,7 @@ Go 1.27.3 и PostgreSQL.
 ## Шаги
 Создать базу mini_game, выполнить migrations/0001_create_wallets.sql, задать переменную DATABASE_URL.
 - Пример строки
-$env:DATABASE_URL = 'postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/mini_game'
+$env:DATABASE_URL = 'postgres://ВАШ_ПОЛЬЗОВАТЕЛЬ:ВАШ_ПАРОЛЬ@localhost:5432/mini_game'
 
 ## Ограничения:
 Тело запроса не больше 1 МБ, неизвестные поля в JSON дают 400.
